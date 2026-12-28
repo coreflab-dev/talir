@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Banjalučki ćevapi kod Envera – Online narudžba</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background: #14110f; color: #f5efe6; font-family: system-ui, -apple-system, sans-serif; }
+    .gold { color: #d9a043; }
+    .card { background: #1f1a16; border: 1px solid #382e26; }
+    .btn-gold { background: #d9a043; color: #14110f; }
+    .btn-gold:hover { background: #e5b25d; }
+  </style>
+</head>
+<body class="min-h-screen pb-24">
+  <header class="sticky top-0 z-30 bg-[#14110f]/95 backdrop-blur border-b border-[#382e26]">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div>
+        <h1 class="text-lg sm:text-xl font-bold gold">Banjalučki ćevapi kod Envera</h1>
+        <p class="text-xs text-stone-400">Bosanska Krupa • Tradicija od 1969. • Halal certifikat</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="openCart()" class="btn-gold px-3.5 py-1.5 rounded-lg font-semibold text-sm flex items-center gap-2">
+          <span>Korpa</span>
+          <span id="cartCount" class="bg-[#14110f] text-amber-400 px-2 py-0.5 rounded-full text-xs">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 pt-5">
+    <div class="card rounded-2xl p-4 sm:p-5 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <h2 class="text-base sm:text-lg font-semibold">Svakodnevno friško: Ćevapi, Šiš, Sudžukice</h2>
+        <p class="text-sm text-stone-400">1 kg = <span class="gold font-bold">25,00 KM</span> • Standardno: lepinja umočena u juneću supu. Za banjalučki način naglasite u izboru.</p>
+      </div>
+      <input id="searchInput" type="text" placeholder="Pretraži jelovnik..."
+        class="w-full sm:w-64 px-3 py-2 rounded-xl bg-[#14110f] border border-[#382e26] text-sm focus:outline-none focus:border-amber-500" />
+    </div>
+
+    <div id="categories" class="flex gap-2 overflow-x-auto pb-3 mb-4"></div>
+    <div id="menuGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+  </main>
+
+  <!-- Modal / Drawer korpe -->
+  <div id="cartModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+    <div class="card w-full max-w-lg rounded-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-[#382e26] flex items-center justify-between">
+        <h3 class="text-lg font-bold gold">Vaša narudžba</h3>
+        <button onclick="closeCart()" class="text-stone-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4">
+        <div id="cartItems" class="space-y-2"></div>
+
+        <div class="pt-3 border-t border-[#382e26] flex justify-between text-base font-bold">
+          <span>Ukupno za platiti:</span>
+          <span id="cartTotal" class="gold">0,00 KM</span>
+        </div>
+
+        <form id="orderForm" class="space-y-3 pt-2">
+          <div class="grid grid-cols-2 gap-2">
+            <label class="flex items-center gap-2 p-2.5 rounded-xl bg-[#14110f] border border-[#382e26] cursor-pointer text-sm">
+              <input type="radio" name="tip" value="Dostava" checked /> Dostava
+            </label>
+            <label class="flex items-center gap-2 p-2.5 rounded-xl bg-[#14110f] border border-[#382e26] cursor-pointer text-sm">
+              <input type="radio" name="tip" value="Preuzimanje" /> Lično preuzimanje
+            </label>
+          </div>
+          <input id="custName" required placeholder="Ime i prezime" class="w-full px-3 py-2 rounded-xl bg-[#14110f] border border-[#382e26] text-sm" />
+          <input id="custPhone" required placeholder="Broj telefona (za kontakt dostave)" class="w-full px-3 py-2 rounded-xl bg-[#14110f] border border-[#382e26] text-sm" />
+          <input id="custAddress" placeholder="Adresa (obavezno za dostavu)" class="w-full px-3 py-2 rounded-xl bg-[#14110f] border border-[#382e26] text-sm" />
+          <textarea id="custNote" rows="2" placeholder="Napomena (npr. banjalučki način, bez luka, više kajmaka...)" class="w-full px-3 py-2 rounded-xl bg-[#14110f] border border-[#382e26] text-sm"></textarea>
+          <button id="submitBtn" type="submit" class="btn-gold w-full py-3 rounded-xl font-bold text-sm">Potvrdi narudžbu</button>
+        </form>
+
+        <div id="orderSuccess" class="hidden p-4 rounded-xl bg-emerald-950/60 border border-emerald-700 text-sm space-y-2">
+          <p class="font-bold text-emerald-300" id="successTitle"></p>
+          <p class="text-stone-300">Hvala! Vaša narudžba je uspješno zaprimljena i poslana restoranu. Za vlastitu evidenciju možete preuzeti i JSON fajl.</p>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button onclick="downloadLastOrderJson()" class="px-3 py-2 rounded-lg bg-[#14110f] border border-[#382e26] text-xs hover:bg-[#2a231d]">Preuzmi JSON narudžbe</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // OVDJE ZALIJEPI SVOJ GOOGLE APPS SCRIPT WEB APP URL:
+    const API_URL = 'OVDJE_ZALIJEPI_SVOJ_WEB_APP_URL';
+    const STORAGE_KEY = 'enver_orders_v1';
+
+    const MENU = [
+      // Jela sa roštilja (ćevapi i porcije)
+      { id: 'r1', cat: 'Jela sa roštilja', name: 'Ćevapi mali (2 ploče ćevapa)', price: 7.50, grill: true },
+      { id: 'r2', cat: 'Jela sa roštilja', name: 'Ćevapi srednji (3 ploče ćevapa)', price: 9.50, grill: true },
+      { id: 'r3', cat: 'Jela sa roštilja', name: 'Ćevapi veliki (4 ploče ćevapa)', price: 12.50, grill: true },
+      { id: 'r4', cat: 'Jela sa roštilja', name: 'Šiš mali (1 klipa šiša)', price: 7.50, grill: true },
+      { id: 'r5', cat: 'Jela sa roštilja', name: 'Šiš srednji (2 klipe šiša – Ljuti)', price: 11.00, grill: true },
+      { id: 'r6', cat: 'Jela sa roštilja', name: 'Šiš veliki (3 klipe šiša – Ljuti)', price: 14.00, grill: true },
+      { id: 'r7', cat: 'Jela sa roštilja', name: 'Mala kombinacija (1 šiš + 1 ploča ćevapa)', price: 10.00, grill: true },
+      { id: 'r8', cat: 'Jela sa roštilja', name: 'Srednja kombinacija (1 šiš + 2 ploče ćevapa)', price: 13.00, grill: true },
+      { id: 'r9', cat: 'Jela sa roštilja', name: 'Velika kombinacija (2 šiš + 2 ploče ćevapa)', price: 15.00, grill: true },
+      { id: 'r10', cat: 'Jela sa roštilja', name: 'Ražnjići Teleći mali', price: 12.00, grill: false },
+      { id: 'r11', cat: 'Jela sa roštilja', name: 'Ražnjići Teleći veliki', price: 17.00, grill: false },
+      { id: 'r12', cat: 'Jela sa roštilja', name: 'Teleća jetrica u lepinji', price: 13.00, grill: false },
+      { id: 'r13', cat: 'Jela sa roštilja', name: 'Velika kombinacija (Ražnjići i ćevapi)', price: 20.00, grill: true },
+      { id: 'r14', cat: 'Jela sa roštilja', name: 'Ćevapi veliki + 1 šiš', price: 14.00, grill: true },
+      { id: 'r15', cat: 'Jela sa roštilja', name: 'Ćevapi veliki + 2 šiš', price: 19.00, grill: true },
+      { id: 'r16', cat: 'Jela sa roštilja', name: 'Pljeskavica velika', price: 12.50, grill: false },
+      { id: 'r17', cat: 'Jela sa roštilja', name: 'Gurmanska pljeskavica sa kajmakom i salatom', price: 18.00, grill: false },
+      { id: 'r18', cat: 'Jela sa roštilja', name: 'Svježe meso za ponijeti – 1 kg (ćevapi / šiš / sudžukice)', price: 25.00, grill: false },
+
+      // Miješano meso i burgeri
+      { id: 'm1', cat: 'Miješano meso i burgeri', name: 'Miješano meso Extra (1 osoba)', price: 25.00 },
+      { id: 'm2', cat: 'Miješano meso i burgeri', name: 'Miješano meso Mejdan (2 osobe)', price: 42.00 },
+      { id: 'm3', cat: 'Miješano meso i burgeri', name: 'Miješano meso Sofra (3 osobe)', price: 55.00 },
+      { id: 'm4', cat: 'Miješano meso i burgeri', name: 'Porodično miješano meso (4 osobe)', price: 65.00 },
+      { id: 'm5', cat: 'Miješano meso i burgeri', name: 'Miješano meso Dimirlija (po osobi)', price: 18.00 },
+      { id: 'm6', cat: 'Miješano meso i burgeri', name: 'Miješano XXL na velikim ovalima (po osobi)', price: 18.00 },
+      { id: 'm7', cat: 'Miješano meso i burgeri', name: 'Hamburger', price: 8.50 },
+      { id: 'm8', cat: 'Miješano meso i burgeri', name: 'Hamburger dupli (220 g mesa)', price: 13.00 },
+      { id: 'm9', cat: 'Miješano meso i burgeri', name: 'Cheeseburger', price: 8.50 },
+      { id: 'm10', cat: 'Miješano meso i burgeri', name: 'Cheeseburger dupli (220 g mesa)', price: 13.00 },
+      { id: 'm11', cat: 'Miješano meso i burgeri', name: 'Chickenburger', price: 8.50 },
+      { id: 'm12', cat: 'Miješano meso i burgeri', name: 'Chickenburger dupli (220 g mesa)', price: 13.00 },
+
+      // Piletina
+      { id: 'p1', cat: 'Piletina', name: 'Pileći file mali', price: 9.00 },
+      { id: 'p2', cat: 'Piletina', name: 'Pileći file veliki', price: 11.00 },
+      { id: 'p3', cat: 'Piletina', name: 'Pileći ražnjići mali', price: 9.00 },
+      { id: 'p4', cat: 'Piletina', name: 'Pileći ražnjići veliki', price: 11.00 },
+      { id: 'p5', cat: 'Piletina', name: 'Pileći ražnjići s pekarskim krompirom i sweet chilli sosom', price: 18.00 },
+      { id: 'p6', cat: 'Piletina', name: 'Pileća salata', price: 14.00 },
+      { id: 'p7', cat: 'Piletina', name: 'Pileća Šopska salata', price: 15.00 },
+      { id: 'p8', cat: 'Piletina', name: 'Kombinacija pileći ražnjići + 2 ploče ćevapa', price: 15.00, grill: true },
+      { id: 'p9', cat: 'Piletina', name: 'Kombinacija sudžukica + 2 ploče ćevapa', price: 14.00, grill: true },
+      { id: 'p10', cat: 'Piletina', name: 'Kombinacija 2 sudžukice + 2 ploče ćevapa', price: 16.00, grill: true },
+      { id: 'p11', cat: 'Piletina', name: 'Pileća krila sa žara', price: 10.00 },
+      { id: 'p12', cat: 'Piletina', name: 'Chicken nuggets', price: 13.00 },
+      { id: 'p13', cat: 'Piletina', name: 'Pileći dimljeni batak', price: 16.00 },
+      { id: 'p14', cat: 'Piletina', name: 'Pileća natur šnicla', price: 15.00 },
+
+      // Salate
+      { id: 's1', cat: 'Salate', name: 'Miješana salata', price: 4.50 },
+      { id: 's2', cat: 'Salate', name: 'Paradajz salata', price: 4.50 },
+      { id: 's3', cat: 'Salate', name: 'Zelena salata', price: 4.00 },
+      { id: 's4', cat: 'Salate', name: 'Kupus salata', price: 3.00 },
+      { id: 's5', cat: 'Salate', name: 'Šopska salata', price: 6.50 },
+      { id: 's6', cat: 'Salate', name: 'Velika salata', price: 7.00 },
+      { id: 's7', cat: 'Salate', name: 'Kiseli krastavci', price: 3.00 },
+      { id: 's8', cat: 'Salate', name: 'Kiseli kupus', price: 3.00 },
+      { id: 's9', cat: 'Salate', name: 'Miješana salata sa maslinama', price: 5.00 },
+
+      // Prilozi
+      { id: 'pr1', cat: 'Prilozi', name: 'Kečap', price: 1.00 },
+      { id: 'pr2', cat: 'Prilozi', name: 'Majoneza', price: 1.00 },
+      { id: 'pr3', cat: 'Prilozi', name: 'Ajvar (domaća receptura)', price: 3.00 },
+      { id: 'pr4', cat: 'Prilozi', name: 'Tartar sos', price: 2.00 },
+      { id: 'pr5', cat: 'Prilozi', name: 'Kajmak', price: 3.00 },
+      { id: 'pr6', cat: 'Prilozi', name: 'Fafaroni', price: 1.00 },
+      { id: 'pr7', cat: 'Prilozi', name: 'Masline', price: 2.00 },
+      { id: 'pr8', cat: 'Prilozi', name: 'Rose sos', price: 1.00 },
+      { id: 'pr9', cat: 'Prilozi', name: 'Sweet chilli sos', price: 2.00 },
+      { id: 'pr10', cat: 'Prilozi', name: 'Dalmatinski preljev', price: 2.50 },
+      { id: 'pr11', cat: 'Prilozi', name: 'Riža (porcija)', price: 4.00 },
+      { id: 'pr12', cat: 'Prilozi', name: 'Pekarski krompir', price: 5.00 },
+      { id: 'pr13', cat: 'Prilozi', name: 'Kroket', price: 6.00 },
+      { id: 'pr14', cat: 'Prilozi', name: 'Pomfrit mali', price: 4.00 },
+      { id: 'pr15', cat: 'Prilozi', name: 'Pomfrit veliki', price: 6.00 },
+      { id: 'pr16', cat: 'Prilozi', name: 'Pinđur', price: 5.00 },
+
+      // Topli napici
+      { id: 'tn1', cat: 'Topli napici', name: 'Nescafe sa mlijekom', price: 3.00 },
+      { id: 'tn2', cat: 'Topli napici', name: 'Kafa', price: 2.00 },
+      { id: 'tn3', cat: 'Topli napici', name: 'Kafa 2GO (Za ponijeti)', price: 2.50 },
+      { id: 'tn4', cat: 'Topli napici', name: 'Bosanska kafa', price: 4.00 },
+      { id: 'tn5', cat: 'Topli napici', name: 'Čaj', price: 2.00 },
+      { id: 'tn6', cat: 'Topli napici', name: 'Kafa sa mlijekom / šlagom', price: 2.50 },
+
+      // Sokovi i voda
+      { id: 'so1', cat: 'Sokovi i voda', name: 'Cijeđena narandža (0,33)', price: 4.00 },
+      { id: 'so2', cat: 'Sokovi i voda', name: 'Limunada domaća (0,33)', price: 3.50 },
+      { id: 'so3', cat: 'Sokovi i voda', name: 'Sokovi gazirani (0,20)', price: 3.50 },
+      { id: 'so4', cat: 'Sokovi i voda', name: 'Cedevita - Vita (0,20)', price: 2.50 },
+      { id: 'so5', cat: 'Sokovi i voda', name: 'Kisela voda (0,20)', price: 2.50 },
+      { id: 'so6', cat: 'Sokovi i voda', name: 'Kisela voda (1,00)', price: 8.00 },
+      { id: 'so7', cat: 'Sokovi i voda', name: 'Voda (1,00)', price: 6.00 },
+      { id: 'so8', cat: 'Sokovi i voda', name: 'Sensation (0,25)', price: 3.00 },
+      { id: 'so9', cat: 'Sokovi i voda', name: 'Rodeo (0,25)', price: 4.50 },
+      { id: 'so10', cat: 'Sokovi i voda', name: 'Cola, Fanta za ponijeti (0,50)', price: 3.00 },
+
+      // Pivo
+      { id: 'pi1', cat: 'Pivo', name: 'Preminger (0,33)', price: 3.00 },
+      { id: 'pi2', cat: 'Pivo', name: 'Karlovačko (0,33)', price: 3.50 },
+      { id: 'pi3', cat: 'Pivo', name: 'Nektar (0,33)', price: 3.00 },
+      { id: 'pi4', cat: 'Pivo', name: 'Radler (0,33)', price: 3.50 },
+      { id: 'pi5', cat: 'Pivo', name: 'Heineken (0,33)', price: 5.00 },
+      { id: 'pi6', cat: 'Pivo', name: 'Ožujsko (0,33)', price: 3.50 },
+      { id: 'pi7', cat: 'Pivo', name: 'Heineken 0.00% (0,33)', price: 5.00 },
+
+      // Vino
+      { id: 'vi1', cat: 'Vino', name: 'Crnogorski Vranac (0,25)', price: 6.00 },
+      { id: 'vi2', cat: 'Vino', name: 'Gemišt (0,20)', price: 3.50 },
+      { id: 'vi3', cat: 'Vino', name: 'Graševina Kutjevo (0,25)', price: 6.00 },
+      { id: 'vi4', cat: 'Vino', name: 'Graševina Kutjevo (1,00)', price: 25.00 },
+      { id: 'vi5', cat: 'Vino', name: 'Crnogorski Vranac (1,00)', price: 20.00 },
+      { id: 'vi6', cat: 'Vino', name: 'Šipek Chardonnay (0,75)', price: 45.00 },
+      { id: 'vi7', cat: 'Vino', name: 'Šipek Chardonnay (1,00)', price: 35.00 },
+
+      // Žestoka pića
+      { id: 'ze1', cat: 'Žestoka pića', name: 'Medovača (0,03)', price: 3.00 },
+      { id: 'ze2', cat: 'Žestoka pića', name: 'Stock (0,03)', price: 3.00 },
+      { id: 'ze3', cat: 'Žestoka pića', name: 'Votka (0,03)', price: 3.00 },
+      { id: 'ze4', cat: 'Žestoka pića', name: 'Jagermeister (0,03)', price: 3.00 },
+      { id: 'ze5', cat: 'Žestoka pića', name: 'Konjak (0,03)', price: 2.00 },
+      { id: 'ze6', cat: 'Žestoka pića', name: 'Pelinkovac (0,03)', price: 3.00 },
+      { id: 'ze7', cat: 'Žestoka pića', name: 'Loza (0,03)', price: 2.50 },
+      { id: 'ze8', cat: 'Žestoka pića', name: 'Kruška (0,03)', price: 3.00 },
+      { id: 'ze9', cat: 'Žestoka pića', name: 'Jabukovača (0,03)', price: 3.00 },
+      { id: 'ze10', cat: 'Žestoka pića', name: 'Šljivovica Maksuzija (0,03)', price: 3.00 },
+      { id: 'ze11', cat: 'Žestoka pića', name: 'Liker Borovnica (0,03)', price: 3.00 },
+      { id: 'ze12', cat: 'Žestoka pića', name: 'Višnjevača (0,03)', price: 3.00 },
+      { id: 'ze13', cat: 'Žestoka pića', name: 'Wiskey (0,03)', price: 6.00 }
+    ];
+
+    const CATS = [...new Set(MENU.map(x => x.cat))];
+    let activeCat = CATS[0];
+    let cart = [];
+    let lastCreatedOrder = null;
+
+    const fmt = n => n.toFixed(2).replace('.', ',') + ' KM';
+
+    function renderCats() {
+      const el = document.getElementById('categories');
+      el.innerHTML = CATS.map(c => `
+        <button onclick="activeCat='${c}'; renderCats(); renderMenu();"
+          class="whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-medium border transition ${
+            activeCat === c
+              ? 'bg-amber-500 text-stone-950 border-amber-500'
+              : 'bg-[#1f1a16] text-stone-300 border-[#382e26] hover:border-amber-500/50'
+          }">${c}</button>
+      `).join('');
+    }
+
+    function renderMenu() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const items = MENU.filter(x => q ? x.name.toLowerCase().includes(q) : x.cat === activeCat);
+      document.getElementById('menuGrid').innerHTML = items.map(item => `
+        <div class="card rounded-2xl p-4 flex flex-col justify-between gap-3">
+          <div>
+            <div class="flex items-start justify-between gap-2">
+              <h3 class="font-semibold text-sm sm:text-base">${item.name}</h3>
+              <span class="gold font-bold text-sm whitespace-nowrap">${fmt(item.price)}</span>
+            </div>
+            ${item.grill ? `
+              <select id="style-${item.id}" class="mt-2.5 w-full px-2.5 py-1.5 rounded-lg bg-[#14110f] border border-[#382e26] text-xs text-stone-300">
+                <option value="Standardno (umočena lepinja u juneću supu)" selected>Standardno (umočena lepinja u juneću supu)</option>
+                <option value="Banjalučki način (lepinja u umaku od ćevapa)">Banjalučki način (lepinja u umaku od ćevapa)</option>
+              </select>
+            ` : ''}
+          </div>
+          <button onclick="addToCart('${item.id}')" class="btn-gold w-full py-2 rounded-xl text-sm font-semibold">
+            + Dodaj u korpu
+          </button>
+        </div>
+      `).join('') || '<p class="text-stone-400 text-sm">Nema rezultata za traženu pretragu.</p>';
+    }
+
+    function addToCart(id) {
+      const item = MENU.find(x => x.id === id);
+      const styleEl = document.getElementById('style-' + id);
+      const style = styleEl ? styleEl.value : '';
+      const key = id + '|' + style;
+      const existing = cart.find(x => x.key === key);
+      if (existing) existing.qty++;
+      else cart.push({ key, id: item.id, name: item.name, style, price: item.price, qty: 1 });
+      updateCartBadge();
+    }
+
+    function updateCartBadge() {
+      document.getElementById('cartCount').textContent = cart.reduce((s, x) => s + x.qty, 0);
+    }
+
+    function renderCart() {
+      const box = document.getElementById('cartItems');
+      if (!cart.length) {
+        box.innerHTML = '<p class="text-sm text-stone-400">Korpa je prazna.</p>';
+        document.getElementById('cartTotal').textContent = '0,00 KM';
+        return;
+      }
+      box.innerHTML = cart.map((x, idx) => `
+        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#14110f] border border-[#382e26]">
+          <div class="min-w-0">
+            <p class="text-sm font-medium truncate">${x.name}</p>
+            ${x.style ? `<p class="text-[11px] text-amber-400">${x.style}</p>` : ''}
+            <p class="text-xs text-stone-400">${fmt(x.price)} × ${x.qty} = ${fmt(x.price * x.qty)}</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="changeQty(${idx}, -1)" class="w-7 h-7 rounded-lg bg-[#2a231d] text-sm">−</button>
+            <span class="w-5 text-center text-sm">${x.qty}</span>
+            <button onclick="changeQty(${idx}, 1)" class="w-7 h-7 rounded-lg bg-[#2a231d] text-sm">+</button>
+          </div>
+        </div>
+      `).join('');
+      const total = cart.reduce((s, x) => s + x.price * x.qty, 0);
+      document.getElementById('cartTotal').textContent = fmt(total);
+    }
+
+    function changeQty(idx, delta) {
+      cart[idx].qty += delta;
+      if (cart[idx].qty <= 0) cart.splice(idx, 1);
+      updateCartBadge();
+      renderCart();
+    }
+
+    function openCart() {
+      document.getElementById('orderSuccess').classList.add('hidden');
+      renderCart();
+      document.getElementById('cartModal').classList.remove('hidden');
+    }
+    function closeCart() { document.getElementById('cartModal').classList.add('hidden'); }
+
+    document.getElementById('searchInput').addEventListener('input', renderMenu);
+
+    document.getElementById('orderForm').addEventListener('submit', e => {
+      e.preventDefault();
+      if (!cart.length) return alert('Dodajte bar jedan artikal u korpu.');
+      const tip = document.querySelector('input[name="tip"]:checked').value;
+      const address = document.getElementById('custAddress').value.trim();
+      if (tip === 'Dostava' && !address) return alert('Unesite adresu za dostavu.');
+
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Slanje narudžbe...';
+
+      const now = new Date();
+      const orderNum = 'EN-' + Math.floor(100 + Math.random() * 900);
+      const total = cart.reduce((s, x) => s + x.price * x.qty, 0);
+      const order = {
+        id: orderNum,
+        date: now.toISOString().slice(0, 10),
+        time: now.toTimeString().slice(0, 5),
+        createdAt: now.toISOString(),
+        customer: document.getElementById('custName').value.trim(),
+        phone: document.getElementById('custPhone').value.trim(),
+        type: tip,
+        address: tip === 'Dostava' ? address : 'Lično preuzimanje',
+        note: document.getElementById('custNote').value.trim(),
+        items: [...cart],
+        total: Number(total.toFixed(2)),
+        status: 'Novo'
+      };
+
+      // Lokalna kopija
+      const orders = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      orders.unshift(order);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(orders));
+      lastCreatedOrder = order;
+
+      // Slanje u Google Sheets
+      const sendPromise = (API_URL && API_URL.startsWith('http'))
+        ? fetch(API_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(order)
+          }).catch(() => {})
+        : Promise.resolve();
+
+      sendPromise.finally(() => {
+        document.getElementById('successTitle').textContent = `Narudžba ${order.id} je poslana!`;
+        document.getElementById('orderSuccess').classList.remove('hidden');
+
+        cart = [];
+        updateCartBadge();
+        renderCart();
+        e.target.reset();
+        btn.disabled = false;
+        btn.textContent = 'Potvrdi narudžbu';
+      });
+    });
+
+    function downloadLastOrderJson() {
+      if (!lastCreatedOrder) return;
+      const blob = new Blob([JSON.stringify([lastCreatedOrder], null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `narudzba-${lastCreatedOrder.id}.json`;
+      a.click();
+    }
+
+    renderCats();
+    renderMenu();
+  </script>
+</body>
+</html>
