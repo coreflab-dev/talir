@@ -18,7 +18,7 @@
     <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
       <div>
         <h1 class="text-lg sm:text-xl font-bold gold">Banjalučki ćevapi kod Envera</h1>
-        <p class="text-xs text-stone-400">Bosanska Krupa • Tradicija od 1969. </p>
+        <p class="text-xs text-stone-400">Bosanska Krupa • Tradicija od 1969. • Halal certifikat</p>
       </div>
       <div class="flex items-center gap-2">
         <button onclick="openCart()" class="btn-gold px-3.5 py-1.5 rounded-lg font-semibold text-sm flex items-center gap-2">
@@ -76,10 +76,7 @@
 
         <div id="orderSuccess" class="hidden p-4 rounded-xl bg-emerald-950/60 border border-emerald-700 text-sm space-y-2">
           <p class="font-bold text-emerald-300" id="successTitle"></p>
-          <p class="text-stone-300">Hvala! Vaša narudžba je uspješno zaprimljena i poslana restoranu. Za vlastitu evidenciju možete preuzeti i JSON fajl.</p>
-          <div class="flex flex-wrap gap-2 pt-1">
-            <button onclick="downloadLastOrderJson()" class="px-3 py-2 rounded-lg bg-[#14110f] border border-[#382e26] text-xs hover:bg-[#2a231d]">Preuzmi JSON narudžbe</button>
-          </div>
+          <p class="text-stone-300">Hvala! Vaša narudžba je uspješno zaprimljena i poslana restoranu.</p>
         </div>
       </div>
     </div>
@@ -227,7 +224,6 @@
     const CATS = [...new Set(MENU.map(x => x.cat))];
     let activeCat = CATS[0];
     let cart = [];
-    let lastCreatedOrder = null;
 
     const fmt = n => n.toFixed(2).replace('.', ',') + ' KM';
 
@@ -356,7 +352,6 @@
       const orders = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
       orders.unshift(order);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(orders));
-      lastCreatedOrder = order;
 
       // Slanje u Google Sheets
       const sendPromise = (API_URL && API_URL.startsWith('http'))
@@ -380,15 +375,6 @@
         btn.textContent = 'Potvrdi narudžbu';
       });
     });
-
-    function downloadLastOrderJson() {
-      if (!lastCreatedOrder) return;
-      const blob = new Blob([JSON.stringify([lastCreatedOrder], null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `narudzba-${lastCreatedOrder.id}.json`;
-      a.click();
-    }
 
     renderCats();
     renderMenu();
